@@ -4,26 +4,40 @@ name: Build Novograd RP APK
 on:
   workflow_dispatch:
   push:
+    paths:
+      - 'NovogradLauncher_Source.zip'
+      - '.github/workflows/main.yml'
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Download project
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Java
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Find source archive
-        run: |
-          find . -name "*.zip" -type f
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
 
-      - name: Build
+      - name: Extract project
         run: |
-          mkdir source
           unzip -q NovogradLauncher_Source.zip -d source
-          find source -name gradlew -type f
+
+      - name: Build APK
+        run: |
+          gradle -p source/NovogradLauncher assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Novograd-RP-APK
+          path: source/NovogradLauncher/app/build/outputs/apk/debug/app-debug.apk
+ 
